@@ -1,0 +1,126 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Manage All Events — Campus Event Hub{% endblock %}
+{% block page_title %}Manage All Events{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('admin_approvals') }}" class="btn btn-primary btn-sm">Approval Queue</a>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+  <div class="tabs mb-0">
+    <a href="{{ url_for('admin_events', status='all', q=search) }}" class="tab-pill {% if status_filter == 'all' %}active{% endif %}">All</a>
+    <a href="{{ url_for('admin_events', status='pending', q=search) }}" class="tab-pill {% if status_filter == 'pending' %}active{% endif %}">Pending</a>
+    <a href="{{ url_for('admin_events', status='approved', q=search) }}" class="tab-pill {% if status_filter == 'approved' %}active{% endif %}">Approved</a>
+    <a href="{{ url_for('admin_events', status='rejected', q=search) }}" class="tab-pill {% if status_filter == 'rejected' %}active{% endif %}">Rejected</a>
+    <a href="{{ url_for('admin_events', status='cancelled', q=search) }}" class="tab-pill {% if status_filter == 'cancelled' %}active{% endif %}">Cancelled</a>
+  </div>
+
+  <form method="GET" action="{{ url_for('admin_events') }}" class="flex gap-1">
+    <input type="hidden" name="status" value="{{ status_filter }}">
+    <input type="text" name="q" class="form-control" style="min-width: 220px;" value="{{ search }}" placeholder="Search event or organizer...">
+    <button type="submit" class="btn btn-navy btn-sm">Search</button>
+    {% if search %}
+      <a href="{{ url_for('admin_events', status=status_filter) }}" class="btn btn-outline btn-sm">Clear</a>
+    {% endif %}
+  </form>
+</div>
+
+<div class="card card-flush">
+  <div class="card-header">
+    <h2>All Campus Events ({{ events|length }})</h2>
+    <span class="xs text-muted">Approve, reject, edit, cancel, or delete any event</span>
+  </div>
+
+  {% if events %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Event</th>
+            <th>Organizer</th>
+            <th>Date &amp; Venue</th>
+            <th>Seats</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ev in events %}
+            <tr>
+              <td>
+                <div class="flex items-center gap-2">
+                  {% if ev['poster'] %}
+                    <img src="{{ url_for('static', filename='images/event_posters/' ~ ev['poster']) }}" alt="" class="mini-thumb">
+                  {% endif %}
+                  <div>
+                    <a href="{{ url_for('event_details', event_id=ev['id']) }}" class="fw-600 text-navy">{{ ev['title'] }}</a>
+                    <div><span class="badge badge-cat-{{ ev['category'] }}">{{ ev['category'] }}</span></div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="small fw-600">{{ ev['organizer_name'] }}</div>
+                <div class="xs text-muted">{{ ev['organizer_email'] }}</div>
+              </td>
+              <td>
+                <div class="small fw-600">{{ fmt_date(ev['event_date']) }}</div>
+                <div class="xs text-muted">{{ ev['venue'] }}</div>
+              </td>
+              <td><strong>{{ ev['registered_count'] }}</strong> / {{ ev['capacity'] }}</td>
+              <td>
+                {% if ev['status'] == 'approved' %}
+                  <span class="badge badge-success">Approved</span>
+                {% elif ev['status'] == 'pending' %}
+                  <span class="badge badge-warning">Pending</span>
+                {% elif ev['status'] == 'rejected' %}
+                  <span class="badge badge-danger">Rejected</span>
+                {% else %}
+                  <span class="badge badge-muted">Cancelled</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="table-actions">
+                  {% if ev['status'] == 'pending' %}
+                    <form method="POST" action="{{ url_for('admin_update_event_status', event_id=ev['id']) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="status" value="approved">
+                      <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('admin_update_event_status', event_id=ev['id']) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="status" value="rejected">
+                      <button type="submit" class="btn btn-danger-outline btn-sm">Reject</button>
+                    </form>
+                  {% elif ev['status'] == 'rejected' %}
+                    <form method="POST" action="{{ url_for('admin_update_event_status', event_id=ev['id']) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="status" value="approved">
+                      <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                    </form>
+                  {% elif ev['status'] == 'approved' %}
+                    <form method="POST" action="{{ url_for('admin_update_event_status', event_id=ev['id']) }}" data-confirm="Cancel '{{ ev['title'] }}'? Issued tickets will become invalid.">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="status" value="cancelled">
+                      <button type="submit" class="btn btn-warning-outline btn-sm">Cancel</button>
+                    </form>
+                  {% endif %}
+                  <a href="{{ url_for('admin_edit_event', event_id=ev['id']) }}" class="btn btn-outline btn-sm">Edit</a>
+                  <form method="POST" action="{{ url_for('admin_delete_event', event_id=ev['id']) }}" data-confirm="Permanently delete '{{ ev['title'] }}'?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="card-body text-center" style="padding: 2.5rem 1rem;">
+      <p class="text-muted mb-0">No events match the selected filter.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

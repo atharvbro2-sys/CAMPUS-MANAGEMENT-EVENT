@@ -1,0 +1,103 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Registered Participants — Campus Event Hub{% endblock %}
+{% block page_title %}Registered Participants{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('organizer_export_participants', event_id=selected_event['id'] if selected_event else '') }}" class="btn btn-navy btn-sm">Export CSV</a>
+{% endblock %}
+
+{% block dashboard_content %}
+<form method="GET" action="{{ url_for('organizer_participants') }}" class="card mb-3" style="padding: 1rem 1.25rem;">
+  <div class="grid-3" style="align-items: end; gap: 0.85rem;">
+    <div class="form-group mb-0">
+      <label class="form-label" for="event_id">Filter by Event</label>
+      <select id="event_id" name="event_id" class="form-control">
+        <option value="">All My Events</option>
+        {% for ev in my_events %}
+          <option value="{{ ev['id'] }}" {% if selected_event and selected_event['id'] == ev['id'] %}selected{% endif %}>
+            {{ ev['title'] }} ({{ fmt_date(ev['event_date']) }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group mb-0">
+      <label class="form-label" for="q">Search Participant / Ticket ID</label>
+      <input type="text" id="q" name="q" class="form-control" value="{{ search }}" placeholder="Student name, email, or ticket code">
+    </div>
+
+    <div class="flex gap-1">
+      <button type="submit" class="btn btn-primary">Apply Filter</button>
+      {% if selected_event or search %}
+        <a href="{{ url_for('organizer_participants') }}" class="btn btn-outline">Reset</a>
+      {% endif %}
+    </div>
+  </div>
+</form>
+
+<div class="card card-flush">
+  <div class="card-header">
+    <h2>
+      {% if selected_event %}{{ selected_event['title'] }} — {% endif %}
+      Participants ({{ participants|length }})
+    </h2>
+    <a href="{{ url_for('organizer_export_participants', event_id=selected_event['id'] if selected_event else '') }}" class="small fw-600">Download CSV &darr;</a>
+  </div>
+
+  {% if participants %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Contact &amp; Dept</th>
+            <th>Event</th>
+            <th>Ticket ID</th>
+            <th>Reg. Status</th>
+            <th>Registered On</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in participants %}
+            <tr>
+              <td>
+                <div class="fw-600 text-navy">{{ p['student_name'] }}</div>
+                <div class="xs text-muted">{{ p['student_email'] }}</div>
+              </td>
+              <td>
+                <div class="small">{{ p['student_phone'] or '—' }}</div>
+                <div class="xs text-muted">{{ p['student_department'] or '—' }}</div>
+              </td>
+              <td>
+                <div class="small fw-600">{{ p['event_title'] }}</div>
+                <div class="xs text-muted">{{ fmt_date(p['event_date']) }}</div>
+              </td>
+              <td>
+                <div class="mono xs fw-600 text-navy">{{ p['ticket_code'] or '—' }}</div>
+                {% if p['ticket_status'] == 'valid' %}
+                  <span class="xs text-success fw-600">Valid</span>
+                {% elif p['ticket_status'] == 'invalid' %}
+                  <span class="xs text-danger fw-600">Invalid</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if p['reg_status'] == 'confirmed' %}
+                  <span class="badge badge-success">Confirmed</span>
+                {% else %}
+                  <span class="badge badge-danger">Cancelled</span>
+                {% endif %}
+              </td>
+              <td class="xs text-muted">{{ fmt_ts(p['registration_date']) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="card-body text-center" style="padding: 3rem 1rem;">
+      <h3>No participants found</h3>
+      <p class="text-muted mb-0">Once students register for your approved events, their details and ticket IDs will appear here.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

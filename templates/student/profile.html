@@ -1,0 +1,84 @@
+{% extends "dashboard_base.html" %}
+{% block title %}My Profile — Campus Event Hub{% endblock %}
+{% block page_title %}Profile Settings{% endblock %}
+
+{% block dashboard_content %}
+<div class="grid-2" style="align-items: start;">
+  <!-- Profile Details Card -->
+  <div class="card">
+    <div class="flex items-center gap-2 mb-3">
+      <div class="avatar-circle" style="width: 54px; height: 54px; font-size: 1.3rem;">{{ user['name'][0]|upper }}</div>
+      <div>
+        <h2 style="font-size: 1.2rem; margin: 0;">{{ user['name'] }}</h2>
+        <div class="small text-muted">{{ user['email'] }}</div>
+        <div class="mt-1">
+          <span class="badge badge-primary" style="text-transform: capitalize;">{{ user['role'] }}</span>
+          <span class="badge badge-navy">{{ active_reg_count }} active event{% if active_reg_count != 1 %}s{% endif %}</span>
+        </div>
+      </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('student_profile') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="profile">
+
+      <div class="form-group">
+        <label class="form-label" for="name">Full Name <span class="req">*</span></label>
+        <input type="text" id="name" name="name" class="form-control" value="{{ user['name'] }}" required minlength="2" maxlength="100">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="email">Email Address</label>
+        <input type="email" id="email" class="form-control" value="{{ user['email'] }}" disabled>
+        <span class="form-hint">Email address is linked to your account and cannot be changed.</span>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="phone">Phone Number</label>
+          <input type="tel" id="phone" name="phone" class="form-control" value="{{ user['phone'] or '' }}" placeholder="9876543210">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="department">Department / Branch</label>
+          <input type="text" id="department" name="department" class="form-control" value="{{ user['department'] or '' }}" placeholder="B.Tech CSE">
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary">Save Profile Changes</button>
+    </form>
+  </div>
+
+  <!-- Password Change Card -->
+  <div class="card">
+    <h2 style="font-size: 1.15rem; margin-bottom: 0.35rem;">Change Password</h2>
+    <p class="small text-muted mb-3">Update your account password securely. Minimum 6 characters required.</p>
+
+    <form method="POST" action="{{ url_for('student_profile') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="password">
+
+      <div class="form-group">
+        <label class="form-label" for="current_password">Current Password <span class="req">*</span></label>
+        <input type="password" id="current_password" name="current_password" class="form-control" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="new_password">New Password <span class="req">*</span></label>
+        <input type="password" id="new_password" name="new_password" class="form-control" minlength="6" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="confirm_password">Confirm New Password <span class="req">*</span></label>
+        <input type="password" id="confirm_password" name="confirm_password" class="form-control" minlength="6" required>
+      </div>
+
+      <button type="submit" class="btn btn-navy">Update Password</button>
+    </form>
+
+    <div class="demo-box mt-3">
+      <div><strong>Member Since:</strong> {{ fmt_ts(user['created_at']) }}</div>
+      <div class="xs mt-1">All passwords are stored securely using Werkzeug salted password hashing.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

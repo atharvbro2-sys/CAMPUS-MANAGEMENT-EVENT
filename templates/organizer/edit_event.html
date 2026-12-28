@@ -1,0 +1,84 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Edit Event — Campus Event Hub{% endblock %}
+{% block page_title %}{% if is_admin_edit %}Edit Event (Admin){% else %}Edit Event{% endif %}{% endblock %}
+
+{% block topbar_actions %}
+  {% if is_admin_edit %}
+    <a href="{{ url_for('admin_events') }}" class="btn btn-outline btn-sm">&larr; Admin Events</a>
+  {% else %}
+    <a href="{{ url_for('organizer_manage_events') }}" class="btn btn-outline btn-sm">&larr; Manage Events</a>
+  {% endif %}
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="card" style="max-width: 820px;">
+  <div class="flex items-center justify-between flex-wrap gap-1 mb-3">
+    <div>
+      <h2 style="font-size: 1.2rem; margin: 0;">Update: {{ event['title'] }}</h2>
+      <p class="small text-muted mb-0">Changes take effect immediately on the public event listing.</p>
+    </div>
+    <span class="badge {% if event['status'] == 'approved' %}badge-success{% elif event['status'] == 'pending' %}badge-warning{% else %}badge-danger{% endif %}" style="text-transform: capitalize;">
+      {{ event['status'] }}
+    </span>
+  </div>
+
+  <form method="POST" action="{{ url_for('admin_edit_event' if is_admin_edit else 'organizer_edit_event', event_id=event['id']) }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-group">
+      <label class="form-label" for="title">Event Title <span class="req">*</span></label>
+      <input type="text" id="title" name="title" class="form-control" value="{{ form_data.title }}" minlength="3" maxlength="120" required>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="category">Category <span class="req">*</span></label>
+        <select id="category" name="category" class="form-control" required>
+          {% for cat in categories %}
+            <option value="{{ cat }}" {% if form_data.category == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="capacity">Maximum Capacity <span class="req">*</span></label>
+        <input type="number" id="capacity" name="capacity" class="form-control" value="{{ form_data.capacity }}" min="1" max="10000" required>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="event_date">Event Date <span class="req">*</span></label>
+        <input type="date" id="event_date" name="event_date" class="form-control" value="{{ form_data.event_date }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="event_time">Event Time <span class="req">*</span></label>
+        <input type="time" id="event_time" name="event_time" class="form-control" value="{{ form_data.event_time }}" required>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="venue">Venue <span class="req">*</span></label>
+      <input type="text" id="venue" name="venue" class="form-control" value="{{ form_data.venue }}" maxlength="160" required>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="description">Description <span class="req">*</span></label>
+      <textarea id="description" name="description" class="form-control" rows="6" minlength="20" required>{{ form_data.description }}</textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="posterInput">Replace Event Poster (Optional)</label>
+      <input type="file" id="posterInput" name="poster" class="form-control" accept=".png,.jpg,.jpeg,.webp">
+      <span class="form-hint">Leave blank to keep the current poster. Allowed: PNG, JPG, JPEG, WEBP (max 5 MB).</span>
+      <div class="poster-preview-box" id="posterPreviewBox" {% if not event['poster'] %}style="display: none;"{% endif %}>
+        <img id="posterPreviewImg" src="{% if event['poster'] %}{{ url_for('static', filename='images/event_posters/' ~ event['poster']) }}{% endif %}" alt="Current event poster">
+      </div>
+    </div>
+
+    <div class="flex flex-wrap gap-2 mt-3">
+      <button type="submit" class="btn btn-primary btn-lg">Save Changes</button>
+      <a href="{{ url_for('admin_events' if is_admin_edit else 'organizer_manage_events') }}" class="btn btn-outline btn-lg">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

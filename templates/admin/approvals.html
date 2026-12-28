@@ -1,0 +1,70 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Event Approval Queue — Campus Event Hub{% endblock %}
+{% block page_title %}Event Approval Queue{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('admin_events') }}" class="btn btn-outline btn-sm">Manage All Events</a>
+{% endblock %}
+
+{% block dashboard_content %}
+{% if events %}
+  <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+    {% for ev in events %}
+      <article class="card">
+        <div class="approval-grid">
+          <div class="event-poster" style="border-radius: var(--radius-md); overflow: hidden;">
+            {% if ev['poster'] %}
+              <img src="{{ url_for('static', filename='images/event_posters/' ~ ev['poster']) }}" alt="{{ ev['title'] }} poster">
+            {% else %}
+              <div class="event-poster-placeholder">No Poster</div>
+            {% endif %}
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between flex-wrap gap-1 mb-1">
+              <div class="flex items-center gap-1">
+                <span class="badge badge-warning">Pending Review</span>
+                <span class="badge badge-cat-{{ ev['category'] }}">{{ ev['category'] }}</span>
+              </div>
+              <span class="xs text-muted">Submitted: {{ fmt_ts(ev['created_at']) }}</span>
+            </div>
+
+            <h2 style="font-size: 1.25rem; margin-bottom: 0.45rem;">{{ ev['title'] }}</h2>
+            <p class="small text-muted mb-2">{{ ev['description'] }}</p>
+
+            <div class="flex flex-wrap gap-3 small mb-3" style="padding: 0.75rem 1rem; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm);">
+              <div><strong class="text-navy">Date:</strong> {{ fmt_date(ev['event_date']) }} at {{ fmt_time(ev['event_time']) }}</div>
+              <div><strong class="text-navy">Venue:</strong> {{ ev['venue'] }}</div>
+              <div><strong class="text-navy">Capacity:</strong> {{ ev['capacity'] }} seats</div>
+              <div><strong class="text-navy">Organizer:</strong> {{ ev['organizer_name'] }} ({{ ev['organizer_email'] }})</div>
+            </div>
+
+            <div class="flex flex-wrap gap-1">
+              <form method="POST" action="{{ url_for('admin_update_event_status', event_id=ev['id']) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="status" value="approved">
+                <button type="submit" class="btn btn-success">Approve &amp; Publish Event</button>
+              </form>
+              <form method="POST" action="{{ url_for('admin_update_event_status', event_id=ev['id']) }}" data-confirm="Reject '{{ ev['title'] }}'?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="status" value="rejected">
+                <button type="submit" class="btn btn-danger-outline">Reject Event</button>
+              </form>
+              <a href="{{ url_for('admin_edit_event', event_id=ev['id']) }}" class="btn btn-outline">Edit Details</a>
+            </div>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">
+    <div class="empty-icon">
+      <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+    </div>
+    <h3>No pending approvals</h3>
+    <p>Every submitted event has been reviewed. Check the full events table to manage published or rejected events.</p>
+    <a href="{{ url_for('admin_events') }}" class="btn btn-primary">View All Events</a>
+  </div>
+{% endif %}
+{% endblock %}

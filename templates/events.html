@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Explore Campus Events — Campus Event Hub{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <h1>Explore Campus Events</h1>
+    <p>Search by event name, venue, or category and register directly to receive your digital pass.</p>
+  </div>
+</section>
+
+<section class="section" style="padding-top: 2.25rem;">
+  <div class="container">
+    <!-- Search & Filter Bar -->
+    <form method="GET" action="{{ url_for('events') }}" class="filter-bar">
+      <div class="search-input-wrap">
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" name="q" class="form-control" value="{{ search }}" placeholder="Search events, topics, or venues...">
+      </div>
+
+      <select name="category" class="form-control" aria-label="Filter by category">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+
+      <select name="timeframe" class="form-control" aria-label="Filter by timeframe">
+        <option value="upcoming" {% if timeframe == 'upcoming' %}selected{% endif %}>Upcoming Only</option>
+        <option value="all" {% if timeframe == 'all' %}selected{% endif %}>All Dates</option>
+      </select>
+
+      <select name="sort" class="form-control" aria-label="Sort events">
+        <option value="soonest" {% if sort_by == 'soonest' %}selected{% endif %}>Soonest First</option>
+        <option value="popular" {% if sort_by == 'popular' %}selected{% endif %}>Most Popular</option>
+        <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Recently Added</option>
+        <option value="title" {% if sort_by == 'title' %}selected{% endif %}>Alphabetical</option>
+      </select>
+
+      <div class="flex gap-1">
+        <button type="submit" class="btn btn-primary">Filter</button>
+        {% if search or selected_category or timeframe != 'upcoming' or sort_by != 'soonest' %}
+          <a href="{{ url_for('events') }}" class="btn btn-outline">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+
+    <!-- Result Summary -->
+    <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+      <div class="small text-muted">
+        Showing <strong class="text-navy">{{ events|length }}</strong> event{% if events|length != 1 %}s{% endif %}
+        {% if selected_category %} in <strong class="text-navy">{{ selected_category }}</strong>{% endif %}
+        {% if search %} matching &ldquo;<strong class="text-navy">{{ search }}</strong>&rdquo;{% endif %}
+      </div>
+      <div class="tabs mb-0">
+        <a href="{{ url_for('events', q=search, timeframe=timeframe, sort=sort_by) }}" class="tab-pill {% if not selected_category %}active{% endif %}">All</a>
+        {% for cat in ['Technical', 'Cultural', 'Workshop', 'Sports', 'Seminar'] %}
+          <a href="{{ url_for('events', category=cat, q=search, timeframe=timeframe, sort=sort_by) }}" class="tab-pill {% if selected_category == cat %}active{% endif %}">{{ cat }}</a>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if events %}
+      <div class="grid-3">
+        {% for event in events %}
+          {% set seats_left = event['capacity'] - event['registered_count'] %}
+          {% set is_past = event['event_date'] < today_iso %}
+          {% set fill_pct = (event['registered_count'] / event['capacity'] * 100) if event['capacity'] > 0 else 0 %}
+          <article class="event-card">
+            <a href="{{ url_for('event_details', event_id=event['id']) }}" class="event-poster">
+              {% if event['poster'] %}
+                <img src="{{ url_for('static', filename='images/event_posters/' ~ event['poster']) }}" alt="{{ event['title'] }} poster">
+              {% else %}
+                <div class="event-poster-placeholder">
+                  <svg class="icon icon-lg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                </div>
+              {% endif %}
+              <span class="badge badge-cat-{{ event['category'] }} event-poster-badge">{{ event['category'] }}</span>
+              <span class="event-poster-seat">
+                {% if is_past %}Ended{% elif seats_left > 0 %}{{ seats_left }} left{% else %}Full{% endif %}
+              </span>
+            </a>
+
+            <div class="event-body">
+              <div class="flex items-center justify-between gap-1 mb-1">
+                <h3 class="event-title mb-0">
+                  <a href="{{ url_for('event_details', event_id=event['id']) }}" style="color: inherit;">{{ event['title'] }}</a>
+                </h3>
+                {% if event['id'] in registered_event_ids %}
+                  <span class="badge badge-success">Registered</span>
+                {% endif %}
+              </div>
+
+              <div class="event-meta">
+                <span>
+                  <svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                  {{ fmt_date(event['event_date']) }} &middot; {{ fmt_time(event['event_time']) }}
+                </span>
+                <span>
+                  <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                  {{ event['venue'] }}
+                </span>
+                <span>
+                  <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M20 21a8 8 0 1 0-16 0"></path></svg>
+                  {{ event['organizer_name'] }}
+                </span>
+              </div>
+
+              <div class="progress-track" title="{{ event['registered_count'] }} of {{ event['capacity'] }} seats filled">
+                <div class="progress-fill {% if seats_left <= 0 %}full{% endif %}" style="width: {{ [fill_pct, 100]|min }}%;"></div>
+              </div>
+
+              <div class="event-footer">
+                <span class="xs text-muted">{{ event['registered_count'] }} / {{ event['capacity'] }} registered</span>
+                <a href="{{ url_for('event_details', event_id=event['id']) }}" class="btn btn-navy btn-sm">View Event</a>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">
+          <svg class="icon icon-lg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        </div>
+        <h3>No matching events found</h3>
+        <p>Try adjusting your search keywords or clearing the category filter to browse all campus events.</p>
+        <a href="{{ url_for('events') }}" class="btn btn-primary">Show All Events</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

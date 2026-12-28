@@ -1,0 +1,111 @@
+{% extends "dashboard_base.html" %}
+{% block title %}My Digital Tickets — Campus Event Hub{% endblock %}
+{% block page_title %}My Digital Tickets{% endblock %}
+
+{% block topbar_actions %}
+  {% if tickets %}
+    <button type="button" id="printAllTicketsBtn" class="btn btn-outline btn-sm">Print All</button>
+  {% endif %}
+  <a href="{{ url_for('events') }}" class="btn btn-primary btn-sm">Explore Events</a>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="flex items-center justify-between flex-wrap gap-2 mb-3 no-print">
+  <div class="tabs mb-0">
+    <a href="{{ url_for('student_tickets', status='all') }}" class="tab-pill {% if filter_status == 'all' %}active{% endif %}">All Tickets</a>
+    <a href="{{ url_for('student_tickets', status='valid') }}" class="tab-pill {% if filter_status == 'valid' %}active{% endif %}">Valid Only</a>
+    <a href="{{ url_for('student_tickets', status='invalid') }}" class="tab-pill {% if filter_status == 'invalid' %}active{% endif %}">Invalid / Cancelled</a>
+  </div>
+  <span class="small text-muted">{{ tickets|length }} ticket{% if tickets|length != 1 %}s{% endif %}</span>
+</div>
+
+{% if tickets %}
+  <div class="tickets-grid">
+    {% for ticket in tickets %}
+      <article class="ticket-card {% if ticket['ticket_status'] != 'valid' %}invalid{% endif %}">
+        <div class="ticket-top">
+          <div>
+            <div class="xs" style="opacity: 0.8; text-transform: uppercase; letter-spacing: 0.08em;">
+              Campus Event Hub &middot; {{ ticket['category'] }}
+            </div>
+            <h3>{{ ticket['event_title'] }}</h3>
+          </div>
+          {% if ticket['ticket_status'] == 'valid' %}
+            <span class="badge badge-success">VALID</span>
+          {% else %}
+            <span class="badge badge-danger">INVALID</span>
+          {% endif %}
+        </div>
+
+        <div class="ticket-body">
+          <div class="ticket-meta-grid">
+            <div>
+              <div class="ticket-meta-label">Student Name</div>
+              <div class="ticket-meta-val">{{ ticket['student_name'] }}</div>
+            </div>
+            <div>
+              <div class="ticket-meta-label">Registration Status</div>
+              <div class="ticket-meta-val" style="text-transform: capitalize;">{{ ticket['reg_status'] }}</div>
+            </div>
+            <div>
+              <div class="ticket-meta-label">Event Date &amp; Time</div>
+              <div class="ticket-meta-val">{{ fmt_date(ticket['event_date']) }}, {{ fmt_time(ticket['event_time']) }}</div>
+            </div>
+            <div>
+              <div class="ticket-meta-label">Venue</div>
+              <div class="ticket-meta-val">{{ ticket['venue'] }}</div>
+            </div>
+          </div>
+
+          <div class="ticket-divider"></div>
+
+          <div class="ticket-stub">
+            <div>
+              <div class="ticket-meta-label">Unique Ticket ID</div>
+              <div class="ticket-code-box">{{ ticket['ticket_code'] }}</div>
+              <div class="xs text-muted mt-1">Issued: {{ fmt_ts(ticket['generated_at']) }}</div>
+              <button type="button" class="btn btn-outline btn-sm mt-1 no-print" data-copy-code="{{ ticket['ticket_code'] }}">Copy ID</button>
+            </div>
+
+            {% set matrix = ticket_qr_matrix(ticket['ticket_code']) %}
+            <svg class="ticket-qr" viewBox="0 0 11 11" shape-rendering="crispEdges" role="img" aria-label="Ticket verification code pattern">
+              <rect width="11" height="11" fill="#ffffff"></rect>
+              {% for r in range(matrix|length) %}
+                {% for c in range(matrix[r]|length) %}
+                  {% if matrix[r][c] == 1 %}
+                    <rect x="{{ c }}" y="{{ r }}" width="1" height="1" fill="{% if ticket['ticket_status'] == 'valid' %}#172554{% else %}#64748b{% endif %}"></rect>
+                  {% endif %}
+                {% endfor %}
+              {% endfor %}
+            </svg>
+          </div>
+        </div>
+
+        <div class="ticket-footer no-print">
+          <a href="{{ url_for('event_details', event_id=ticket['event_id']) }}" class="small fw-600">Event Page</a>
+          <div class="flex gap-1">
+            {% if ticket['ticket_status'] == 'valid' %}
+              <button type="button" class="btn btn-navy btn-sm" data-print-ticket>Print Ticket</button>
+              <form method="POST" action="{{ url_for('cancel_registration', reg_id=ticket['reg_id']) }}" data-confirm="Cancel registration for '{{ ticket['event_title'] }}'? This ticket will immediately become invalid.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger-outline btn-sm">Cancel</button>
+              </form>
+            {% else %}
+              <span class="xs text-danger fw-600">Entry Denied (Cancelled)</span>
+            {% endif %}
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">
+    <div class="empty-icon">
+      <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path></svg>
+    </div>
+    <h3>No digital tickets found</h3>
+    <p>{% if filter_status != 'all' %}No tickets match this filter right now.{% else %}Register for any upcoming campus event and your unique digital ticket will appear here immediately.{% endif %}</p>
+    <a href="{{ url_for('events') }}" class="btn btn-primary">Explore Events</a>
+  </div>
+{% endif %}
+{% endblock %}

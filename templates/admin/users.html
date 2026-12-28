@@ -1,0 +1,153 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Manage Users — Campus Event Hub{% endblock %}
+{% block page_title %}Manage Users &amp; Organizers{% endblock %}
+
+{% block topbar_actions %}
+  <button type="button" class="btn btn-primary btn-sm" data-open-modal="createOrganizerModal">+ Add Organizer</button>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+  <div class="tabs mb-0">
+    <a href="{{ url_for('admin_users', role='all', q=search) }}" class="tab-pill {% if role_filter == 'all' %}active{% endif %}">All Users</a>
+    <a href="{{ url_for('admin_users', role='student', q=search) }}" class="tab-pill {% if role_filter == 'student' %}active{% endif %}">Students</a>
+    <a href="{{ url_for('admin_users', role='organizer', q=search) }}" class="tab-pill {% if role_filter == 'organizer' %}active{% endif %}">Organizers</a>
+    <a href="{{ url_for('admin_users', role='admin', q=search) }}" class="tab-pill {% if role_filter == 'admin' %}active{% endif %}">Admins</a>
+  </div>
+
+  <form method="GET" action="{{ url_for('admin_users') }}" class="flex gap-1">
+    <input type="hidden" name="role" value="{{ role_filter }}">
+    <input type="text" name="q" class="form-control" style="min-width: 220px;" value="{{ search }}" placeholder="Search name, email, dept...">
+    <button type="submit" class="btn btn-navy btn-sm">Search</button>
+    {% if search %}
+      <a href="{{ url_for('admin_users', role=role_filter) }}" class="btn btn-outline btn-sm">Clear</a>
+    {% endif %}
+  </form>
+</div>
+
+<div class="card card-flush">
+  <div class="card-header">
+    <h2>Accounts ({{ users|length }})</h2>
+    <button type="button" class="btn btn-soft btn-sm" data-open-modal="createOrganizerModal">+ New Organizer Account</button>
+  </div>
+
+  {% if users %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Department &amp; Phone</th>
+            <th>Role</th>
+            <th>Activity</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+            <tr>
+              <td>
+                <div class="fw-600 text-navy">{{ u['name'] }}</div>
+                <div class="xs text-muted">{{ u['email'] }}</div>
+              </td>
+              <td>
+                <div class="small">{{ u['department'] or '—' }}</div>
+                <div class="xs text-muted">{{ u['phone'] or '—' }}</div>
+              </td>
+              <td>
+                {% if u['role'] == 'admin' %}
+                  <span class="badge badge-navy">Admin</span>
+                {% elif u['role'] == 'organizer' %}
+                  <span class="badge badge-primary">Organizer</span>
+                {% else %}
+                  <span class="badge badge-info">Student</span>
+                {% endif %}
+              </td>
+              <td class="xs text-muted">
+                {% if u['role'] == 'organizer' %}
+                  {{ u['event_count'] }} event{% if u['event_count'] != 1 %}s{% endif %}
+                {% elif u['role'] == 'student' %}
+                  {{ u['reg_count'] }} active reg.
+                {% else %}
+                  Platform Admin
+                {% endif %}
+              </td>
+              <td>
+                {% if u['is_active'] %}
+                  <span class="badge badge-success">Active</span>
+                {% else %}
+                  <span class="badge badge-danger">Deactivated</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if u['id'] != current_user['id'] and u['role'] != 'admin' %}
+                  <div class="table-actions">
+                    <form method="POST" action="{{ url_for('admin_toggle_user', user_id=u['id']) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-outline btn-sm">
+                        {% if u['is_active'] %}Deactivate{% else %}Activate{% endif %}
+                      </button>
+                    </form>
+                    <form method="POST" action="{{ url_for('admin_delete_user', user_id=u['id']) }}" data-confirm="Delete user '{{ u['name'] }}'? Associated events or registrations will also be removed.">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+                    </form>
+                  </div>
+                {% else %}
+                  <span class="xs text-muted">Protected</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="card-body text-center" style="padding: 2.5rem 1rem;">
+      <p class="text-muted mb-0">No user accounts match the current filter.</p>
+    </div>
+  {% endif %}
+</div>
+
+<!-- Create Organizer Modal -->
+<div class="modal-backdrop" id="createOrganizerModal" role="dialog" aria-modal="true" aria-labelledby="createOrgTitle">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 id="createOrgTitle">Create Organizer Account</h3>
+      <button type="button" class="alert-close" data-close-modal aria-label="Close modal">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('admin_create_organizer') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="org_name">Organizer / Club Name <span class="req">*</span></label>
+          <input type="text" id="org_name" name="name" class="form-control" placeholder="e.g., Robotics Society" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="org_email">Email Address <span class="req">*</span></label>
+          <input type="email" id="org_email" name="email" class="form-control" placeholder="robotics@campushub.edu" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="org_phone">Phone</label>
+            <input type="tel" id="org_phone" name="phone" class="form-control" placeholder="9000000005">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="org_dept">Department</label>
+            <input type="text" id="org_dept" name="department" class="form-control" placeholder="Mechanical / CSE">
+          </div>
+        </div>
+        <div class="form-group mb-0">
+          <label class="form-label" for="org_password">Initial Password <span class="req">*</span></label>
+          <input type="password" id="org_password" name="password" class="form-control" minlength="6" placeholder="Min. 6 characters" required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline btn-sm" data-close-modal>Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm">Create Organizer</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

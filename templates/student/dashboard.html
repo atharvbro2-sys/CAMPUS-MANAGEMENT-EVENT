@@ -1,0 +1,168 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Student Dashboard — Campus Event Hub{% endblock %}
+{% block page_title %}Student Dashboard{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('events') }}" class="btn btn-outline btn-sm">Explore Events</a>
+  <a href="{{ url_for('student_tickets') }}" class="btn btn-primary btn-sm">My Tickets</a>
+{% endblock %}
+
+{% block dashboard_content %}
+<!-- Welcome Banner -->
+<div class="welcome-banner">
+  <div>
+    <h2>Welcome back, {{ current_user['name'] }}!</h2>
+    <p>Track your registered events, access digital entry tickets, and discover what's happening next on campus.</p>
+  </div>
+  <div class="flex flex-wrap gap-1">
+    <a href="{{ url_for('events') }}" class="btn btn-primary">Explore Events</a>
+    <a href="{{ url_for('student_tickets') }}" class="btn btn-outline-light">My Tickets</a>
+  </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="grid-4 mb-3">
+  <div class="stat-card">
+    <div>
+      <div class="stat-card-label">Total Registrations</div>
+      <div class="stat-card-value">{{ stats['total_registrations'] }}</div>
+    </div>
+    <div class="stat-card-icon icon-indigo">
+      <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1"></rect></svg>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div>
+      <div class="stat-card-label">Upcoming Events</div>
+      <div class="stat-card-value">{{ stats['active_registrations'] }}</div>
+    </div>
+    <div class="stat-card-icon icon-green">
+      <svg class="icon icon-lg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div>
+      <div class="stat-card-label">Valid Tickets</div>
+      <div class="stat-card-value">{{ stats['valid_tickets'] }}</div>
+    </div>
+    <div class="stat-card-icon icon-navy">
+      <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path></svg>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div>
+      <div class="stat-card-label">Cancelled</div>
+      <div class="stat-card-value">{{ stats['cancelled_registrations'] }}</div>
+    </div>
+    <div class="stat-card-icon icon-red">
+      <svg class="icon icon-lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Registrations -->
+<div class="card card-flush mb-3">
+  <div class="card-header">
+    <h2>Recent Registrations</h2>
+    <a href="{{ url_for('student_registrations') }}" class="small fw-600">View Full History &rarr;</a>
+  </div>
+  {% if recent_registrations %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Event</th>
+            <th>Category</th>
+            <th>Date &amp; Venue</th>
+            <th>Ticket ID</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for reg in recent_registrations %}
+            <tr>
+              <td>
+                <a href="{{ url_for('event_details', event_id=reg['event_id']) }}" class="fw-600 text-navy">{{ reg['title'] }}</a>
+              </td>
+              <td><span class="badge badge-cat-{{ reg['category'] }}">{{ reg['category'] }}</span></td>
+              <td>
+                <div class="small fw-600">{{ fmt_date(reg['event_date']) }}</div>
+                <div class="xs text-muted">{{ reg['venue'] }}</div>
+              </td>
+              <td class="mono xs fw-600">{{ reg['ticket_code'] or '—' }}</td>
+              <td>
+                {% if reg['reg_status'] == 'confirmed' %}
+                  <span class="badge badge-success">Confirmed</span>
+                {% else %}
+                  <span class="badge badge-danger">Cancelled</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="table-actions">
+                  {% if reg['ticket_code'] %}
+                    <a href="{{ url_for('student_tickets') }}" class="btn btn-soft btn-sm">Ticket</a>
+                  {% endif %}
+                  {% if reg['reg_status'] == 'confirmed' %}
+                    <form method="POST" action="{{ url_for('cancel_registration', reg_id=reg['reg_id']) }}" data-confirm="Cancel registration for '{{ reg['title'] }}'?">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-danger-outline btn-sm">Cancel</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="card-body text-center" style="padding: 2.5rem 1rem;">
+      <p class="text-muted mb-2">You haven't registered for any campus events yet.</p>
+      <a href="{{ url_for('events') }}" class="btn btn-primary btn-sm">Explore Upcoming Events</a>
+    </div>
+  {% endif %}
+</div>
+
+<!-- Upcoming Recommended Events -->
+<div class="card">
+  <div class="flex items-center justify-between flex-wrap gap-1 mb-2">
+    <h2 style="font-size: 1.08rem; margin: 0;">Upcoming Campus Events</h2>
+    <a href="{{ url_for('events') }}" class="small fw-600">Browse All &rarr;</a>
+  </div>
+  {% if upcoming_events %}
+    <div class="grid-3">
+      {% for ev in upcoming_events %}
+        {% set left = ev['capacity'] - ev['registered_count'] %}
+        <article class="event-card">
+          <a href="{{ url_for('event_details', event_id=ev['id']) }}" class="event-poster">
+            {% if ev['poster'] %}
+              <img src="{{ url_for('static', filename='images/event_posters/' ~ ev['poster']) }}" alt="{{ ev['title'] }} poster">
+            {% else %}
+              <div class="event-poster-placeholder"></div>
+            {% endif %}
+            <span class="badge badge-cat-{{ ev['category'] }} event-poster-badge">{{ ev['category'] }}</span>
+            <span class="event-poster-seat">{% if left > 0 %}{{ left }} left{% else %}Full{% endif %}</span>
+          </a>
+          <div class="event-body">
+            <h3 class="event-title">{{ ev['title'] }}</h3>
+            <div class="event-meta">
+              <span>{{ fmt_date(ev['event_date']) }} &middot; {{ fmt_time(ev['event_time']) }}</span>
+              <span>{{ ev['venue'] }}</span>
+            </div>
+            <div class="event-footer">
+              <span class="xs text-muted">{{ ev['registered_count'] }}/{{ ev['capacity'] }} joined</span>
+              <a href="{{ url_for('event_details', event_id=ev['id']) }}" class="btn btn-navy btn-sm">View</a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-muted small mb-0">No upcoming approved events are currently scheduled.</p>
+  {% endif %}
+</div>
+{% endblock %}

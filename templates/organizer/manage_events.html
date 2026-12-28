@@ -1,0 +1,91 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Manage Events — Campus Event Hub{% endblock %}
+{% block page_title %}Manage My Events{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('organizer_create_event') }}" class="btn btn-primary btn-sm">+ Create Event</a>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="card card-flush">
+  <div class="card-header">
+    <h2>My Created Events ({{ events|length }})</h2>
+    <span class="xs text-muted">Edit details, inspect participants, cancel, or delete events you own</span>
+  </div>
+
+  {% if events %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Event</th>
+            <th>Category</th>
+            <th>Date &amp; Time</th>
+            <th>Registered</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ev in events %}
+            <tr>
+              <td>
+                <div class="flex items-center gap-2">
+                  {% if ev['poster'] %}
+                    <img src="{{ url_for('static', filename='images/event_posters/' ~ ev['poster']) }}" alt="" class="mini-thumb">
+                  {% endif %}
+                  <div>
+                    <a href="{{ url_for('event_details', event_id=ev['id']) }}" class="fw-600 text-navy">{{ ev['title'] }}</a>
+                    <div class="xs text-muted">{{ ev['venue'] }}</div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="badge badge-cat-{{ ev['category'] }}">{{ ev['category'] }}</span></td>
+              <td>
+                <div class="small fw-600">{{ fmt_date(ev['event_date']) }}</div>
+                <div class="xs text-muted">{{ fmt_time(ev['event_time']) }}</div>
+              </td>
+              <td>
+                <strong class="text-navy">{{ ev['registered_count'] }}</strong> / {{ ev['capacity'] }}
+              </td>
+              <td>
+                {% if ev['status'] == 'approved' %}
+                  <span class="badge badge-success">Approved</span>
+                {% elif ev['status'] == 'pending' %}
+                  <span class="badge badge-warning">Pending</span>
+                {% elif ev['status'] == 'rejected' %}
+                  <span class="badge badge-danger">Rejected</span>
+                {% else %}
+                  <span class="badge badge-muted">Cancelled</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="table-actions">
+                  <a href="{{ url_for('organizer_participants', event_id=ev['id']) }}" class="btn btn-soft btn-sm">Participants</a>
+                  <a href="{{ url_for('organizer_edit_event', event_id=ev['id']) }}" class="btn btn-outline btn-sm">Edit</a>
+                  {% if ev['status'] != 'cancelled' %}
+                    <form method="POST" action="{{ url_for('organizer_cancel_event', event_id=ev['id']) }}" data-confirm="Cancel event '{{ ev['title'] }}'? All issued tickets for this event will become invalid.">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-warning-outline btn-sm">Cancel</button>
+                    </form>
+                  {% endif %}
+                  <form method="POST" action="{{ url_for('organizer_delete_event', event_id=ev['id']) }}" data-confirm="Permanently delete '{{ ev['title'] }}' and all its registrations? This cannot be undone.">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="card-body text-center" style="padding: 3rem 1rem;">
+      <h3>No events found</h3>
+      <p class="text-muted mb-2">You haven't created any events yet.</p>
+      <a href="{{ url_for('organizer_create_event') }}" class="btn btn-primary">+ Create Your First Event</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

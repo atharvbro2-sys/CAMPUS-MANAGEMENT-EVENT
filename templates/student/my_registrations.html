@@ -1,0 +1,92 @@
+{% extends "dashboard_base.html" %}
+{% block title %}My Registrations — Campus Event Hub{% endblock %}
+{% block page_title %}My Registrations &amp; History{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('student_tickets') }}" class="btn btn-outline btn-sm">My Tickets</a>
+  <a href="{{ url_for('events') }}" class="btn btn-primary btn-sm">Explore Events</a>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="card card-flush">
+  <div class="card-header">
+    <h2>Registration History ({{ registrations|length }})</h2>
+    <span class="xs text-muted">Active and cancelled campus event registrations</span>
+  </div>
+
+  {% if registrations %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Event</th>
+            <th>Category</th>
+            <th>Event Date</th>
+            <th>Registered On</th>
+            <th>Ticket ID</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for reg in registrations %}
+            <tr>
+              <td>
+                <div class="flex items-center gap-2">
+                  {% if reg['poster'] %}
+                    <img src="{{ url_for('static', filename='images/event_posters/' ~ reg['poster']) }}" alt="" class="mini-thumb">
+                  {% endif %}
+                  <div>
+                    <a href="{{ url_for('event_details', event_id=reg['event_id']) }}" class="fw-600 text-navy">{{ reg['title'] }}</a>
+                    <div class="xs text-muted">{{ reg['venue'] }}</div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="badge badge-cat-{{ reg['category'] }}">{{ reg['category'] }}</span></td>
+              <td>
+                <div class="small fw-600">{{ fmt_date(reg['event_date']) }}</div>
+                <div class="xs text-muted">{{ fmt_time(reg['event_time']) }}</div>
+              </td>
+              <td class="xs text-muted">{{ fmt_ts(reg['registration_date']) }}</td>
+              <td>
+                <div class="mono xs fw-600 text-navy">{{ reg['ticket_code'] or '—' }}</div>
+                {% if reg['ticket_status'] == 'valid' %}
+                  <span class="xs text-success fw-600">Valid</span>
+                {% elif reg['ticket_status'] == 'invalid' %}
+                  <span class="xs text-danger fw-600">Invalid</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if reg['event_status'] == 'cancelled' %}
+                  <span class="badge badge-danger">Event Cancelled</span>
+                {% elif reg['reg_status'] == 'confirmed' %}
+                  <span class="badge badge-success">Confirmed</span>
+                {% else %}
+                  <span class="badge badge-muted">Cancelled</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="table-actions">
+                  <a href="{{ url_for('student_tickets') }}" class="btn btn-soft btn-sm">Ticket</a>
+                  {% if reg['reg_status'] == 'confirmed' and reg['event_status'] != 'cancelled' %}
+                    <form method="POST" action="{{ url_for('cancel_registration', reg_id=reg['reg_id']) }}" data-confirm="Cancel registration for '{{ reg['title'] }}'? Your ticket will become invalid and your seat will be released.">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-danger-outline btn-sm">Cancel</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="card-body text-center" style="padding: 3rem 1rem;">
+      <h3>No registrations yet</h3>
+      <p class="text-muted mb-2">Browse upcoming campus events and reserve your seat in seconds.</p>
+      <a href="{{ url_for('events') }}" class="btn btn-primary">Explore Events</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

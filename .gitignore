@@ -1,0 +1,26 @@
+# Python & Virtual Environment
+venv/
+env/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Secrets & Environment Variables
+instance/.secret_key
+.env
+.env.*
+
+# Logs & OS / IDE Metadata
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Excluded Reports & Archives
+*.docx
+*.pdf
+*.zip

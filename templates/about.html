@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}About — Campus Event Registration &amp; Ticketing Hub{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <h1>About Campus Event Hub</h1>
+    <p>A full-stack Internet &amp; Web Technology (IWT) mini-project streamlining college event discovery, registration, and digital ticketing.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="grid-2 mb-4">
+      <div class="card">
+        <span class="section-eyebrow">The Problem</span>
+        <h2 style="font-size: 1.35rem; margin-bottom: 0.75rem;">Why Colleges Need a Centralized Hub</h2>
+        <p class="text-muted">
+          Campus events are frequently coordinated through scattered Google Forms, WhatsApp forwards, and manual spreadsheet lists. This leads to:
+        </p>
+        <ul style="padding-left: 1.2rem; color: var(--text); margin: 0;">
+          <li>No single place to discover upcoming campus activities.</li>
+          <li>Duplicate student registrations and manual check-in errors.</li>
+          <li>No automated ticket generation or easy cancellation flow.</li>
+          <li>Difficulty enforcing hall or lab seating capacities.</li>
+          <li>Extra workload for student clubs tracking participants.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <span class="section-eyebrow">Our Solution</span>
+        <h2 style="font-size: 1.35rem; margin-bottom: 0.75rem;">Built Around Three Clear Roles</h2>
+        <div class="info-list mt-2">
+          <div>
+            <strong class="text-navy">Students</strong>
+            <p class="small text-muted mb-0">Browse &amp; search events, register in one click, access unique printable digital tickets, and cancel registrations anytime.</p>
+          </div>
+          <div>
+            <strong class="text-navy">Event Organizers</strong>
+            <p class="small text-muted mb-0">Create events with validated posters, manage schedules &amp; capacity, track live participant lists, and export CSV attendance sheets.</p>
+          </div>
+          <div>
+            <strong class="text-navy">Administrators</strong>
+            <p class="small text-muted mb-0">Approve or reject submitted events, create organizer accounts, moderate users, and monitor overall campus participation.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tech Stack -->
+    <div class="card" id="tech-stack">
+      <span class="section-eyebrow">Architecture</span>
+      <h2 style="font-size: 1.35rem; margin-bottom: 1.25rem;">Technology Stack</h2>
+      <div class="grid-4">
+        <div style="padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg);">
+          <div class="fw-700 text-navy mb-1">Frontend</div>
+          <div class="small text-muted">HTML5, CSS3 (Custom Responsive Design System), Vanilla JavaScript &amp; SVG icons.</div>
+        </div>
+        <div style="padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg);">
+          <div class="fw-700 text-navy mb-1">Backend</div>
+          <div class="small text-muted">Python 3 &amp; Flask with Jinja2 templating, role-based access decorators &amp; CSRF protection.</div>
+        </div>
+        <div style="padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg);">
+          <div class="fw-700 text-navy mb-1">Database</div>
+          <div class="small text-muted">SQLite with foreign keys, UNIQUE constraints, parameterized SQL &amp; atomic transactions.</div>
+        </div>
+        <div style="padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg);">
+          <div class="fw-700 text-navy mb-1">Security</div>
+          <div class="small text-muted">Werkzeug password hashing, HttpOnly sessions, Pillow image verification &amp; strict upload checks.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block title %}{{ event['title'] }} — Campus Event Hub{% endblock %}
+
+{% block content %}
+<section class="page-header" style="padding: 2rem 0;">
+  <div class="container">
+    <a href="{{ url_for('events') }}" class="small" style="color: #c7d2fe; display: inline-flex; align-items: center; gap: 0.35rem; margin-bottom: 0.75rem;">
+      &larr; Back to Explore Events
+    </a>
+    <div class="flex items-center flex-wrap gap-1 mb-1">
+      <span class="badge badge-cat-{{ event['category'] }}">{{ event['category'] }}</span>
+      {% if event['status'] == 'approved' and not is_past %}
+        <span class="badge badge-success">Open for Registration</span>
+      {% elif event['status'] == 'cancelled' %}
+        <span class="badge badge-danger">Cancelled</span>
+      {% elif event['status'] == 'pending' %}
+        <span class="badge badge-warning">Pending Approval</span>
+      {% elif event['status'] == 'rejected' %}
+        <span class="badge badge-danger">Rejected</span>
+      {% elif is_past %}
+        <span class="badge badge-muted">Event Ended</span>
+      {% endif %}
+    </div>
+    <h1>{{ event['title'] }}</h1>
+    <p>Organized by {{ event['organizer_name'] }}{% if event['organizer_department'] %} &middot; {{ event['organizer_department'] }}{% endif %}</p>
+  </div>
+</section>
+
+<section class="section" style="padding-top: 2rem;">
+  <div class="container">
+    <div class="details-layout">
+      <!-- Main Column -->
+      <div>
+        <div class="details-poster">
+          {% if event['poster'] %}
+            <img src="{{ url_for('static', filename='images/event_posters/' ~ event['poster']) }}" alt="{{ event['title'] }} poster">
+          {% else %}
+            <div class="event-poster-placeholder">
+              <svg class="icon" style="width:48px;height:48px;" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="card">
+          <h2 style="font-size: 1.25rem; margin-bottom: 0.85rem;">About This Event</h2>
+          <div class="details-description">{{ event['description'] }}</div>
+        </div>
+      </div>
+
+      <!-- Sidebar Column -->
+      <aside class="card details-sidebar-card">
+        <h2 style="font-size: 1.12rem; margin-bottom: 1.1rem;">Event Details</h2>
+
+        <div class="info-list">
+          <div class="info-row">
+            <div class="info-row-icon">
+              <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            </div>
+            <div>
+              <div class="info-row-label">Date</div>
+              <div class="info-row-value">{{ fmt_date(event['event_date']) }}</div>
+            </div>
+          </div>
+
+          <div class="info-row">
+            <div class="info-row-icon">
+              <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            </div>
+            <div>
+              <div class="info-row-label">Time</div>
+              <div class="info-row-value">{{ fmt_time(event['event_time']) }}</div>
+            </div>
+          </div>
+
+          <div class="info-row">
+            <div class="info-row-icon">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+            </div>
+            <div>
+              <div class="info-row-label">Venue</div>
+              <div class="info-row-value">{{ event['venue'] }}</div>
+            </div>
+          </div>
+
+          <div class="info-row">
+            <div class="info-row-icon">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+            </div>
+            <div>
+              <div class="info-row-label">Organizer</div>
+              <div class="info-row-value">{{ event['organizer_name'] }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Capacity Bar -->
+        {% set fill_pct = (event['registered_count'] / event['capacity'] * 100) if event['capacity'] > 0 else 0 %}
+        <div style="background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.95rem 1rem; margin-bottom: 1.25rem;">
+          <div class="flex justify-between items-center small fw-600">
+            <span class="text-navy">Seat Availability</span>
+            <span class="{% if seats_left == 0 %}text-danger{% else %}text-success{% endif %}">
+              {% if seats_left == 0 %}Sold Out{% else %}{{ seats_left }} seats left{% endif %}
+            </span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill {% if seats_left == 0 %}full{% endif %}" style="width: {{ [fill_pct, 100]|min }}%;"></div>
+          </div>
+          <div class="xs text-muted">{{ event['registered_count'] }} registered out of {{ event['capacity'] }} total capacity</div>
+        </div>
+
+        <!-- Action Area -->
+        {% if current_user and current_user['role'] == 'student' %}
+          {% if user_registration and user_registration['status'] == 'confirmed' %}
+            <div class="alert alert-success mb-2">
+              <div class="alert-body">
+                <span>You are registered for this event.</span>
+              </div>
+            </div>
+            {% if user_ticket %}
+              <div class="xs text-muted mb-2 text-center">
+                Ticket ID: <strong class="mono text-navy">{{ user_ticket['ticket_code'] }}</strong>
+                (<span class="fw-600">{{ user_ticket['ticket_status']|upper }}</span>)
+              </div>
+            {% endif %}
+            <div class="flex flex-wrap gap-1">
+              <a href="{{ url_for('student_tickets') }}" class="btn btn-navy btn-block">View My Ticket</a>
+              <form method="POST" action="{{ url_for('cancel_registration', reg_id=user_registration['id']) }}" class="btn-block" data-confirm="Cancel your registration for '{{ event['title'] }}'? Your digital ticket will become invalid.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger-outline btn-block">Cancel Registration</button>
+              </form>
+            </div>
+          {% elif not is_open %}
+            <button type="button" class="btn btn-outline btn-block" disabled>
+              {% if event['status'] == 'cancelled' %}Event Cancelled{% elif is_past %}Registration Closed{% else %}Not Open for Registration{% endif %}
+            </button>
+          {% elif seats_left <= 0 %}
+            <button type="button" class="btn btn-danger btn-block" disabled>Event Capacity Full</button>
+          {% else %}
+            <form method="POST" action="{{ url_for('register_event', event_id=event['id']) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-primary btn-block btn-lg">
+                {% if user_registration and user_registration['status'] == 'cancelled' %}Re-Register for Event{% else %}Register Now &amp; Get Ticket{% endif %}
+              </button>
+            </form>
+            <p class="xs text-muted text-center mt-1 mb-0">Instant confirmation &middot; Free digital ticket generated immediately</p>
+          {% endif %}
+
+        {% elif current_user and current_user['role'] == 'organizer' %}
+          {% if current_user['id'] == event['organizer_id'] %}
+            <a href="{{ url_for('organizer_edit_event', event_id=event['id']) }}" class="btn btn-navy btn-block mb-1">Edit Event</a>
+            <a href="{{ url_for('organizer_participants', event_id=event['id']) }}" class="btn btn-soft btn-block">View Participants</a>
+          {% else %}
+            <div class="alert alert-info mb-0">
+              <div class="alert-body"><span class="small">Organizer accounts cannot register as students.</span></div>
+            </div>
+          {% endif %}
+
+        {% elif current_user and current_user['role'] == 'admin' %}
+          <a href="{{ url_for('admin_edit_event', event_id=event['id']) }}" class="btn btn-navy btn-block mb-1">Edit Event (Admin)</a>
+          <a href="{{ url_for('admin_events') }}" class="btn btn-soft btn-block">Manage All Events</a>
+
+        {% else %}
+          {% if is_open and seats_left > 0 %}
+            <a href="{{ url_for('login', next=request.path) }}" class="btn btn-primary btn-block btn-lg mb-1">Login to Register</a>
+            <a href="{{ url_for('signup') }}" class="btn btn-outline btn-block">New Student? Sign Up</a>
+          {% else %}
+            <button type="button" class="btn btn-outline btn-block" disabled>
+              {% if event['status'] == 'cancelled' %}Event Cancelled{% elif seats_left <= 0 %}Event Full{% else %}Registration Closed{% endif %}
+            </button>
+          {% endif %}
+        {% endif %}
+      </aside>
+    </div>
+
+    {% if related_events %}
+      <div class="mt-4" style="padding-top: 2rem; border-top: 1px solid var(--border);">
+        <h2 class="section-title mb-3" style="font-size: 1.4rem;">More {{ event['category'] }} Events</h2>
+        <div class="grid-3">
+          {% for rel in related_events %}
+            <article class="event-card">
+              <a href="{{ url_for('event_details', event_id=rel['id']) }}" class="event-poster">
+                {% if rel['poster'] %}
+                  <img src="{{ url_for('static', filename='images/event_posters/' ~ rel['poster']) }}" alt="{{ rel['title'] }} poster">
+                {% else %}
+                  <div class="event-poster-placeholder"></div>
+                {% endif %}
+                <span class="badge badge-cat-{{ rel['category'] }} event-poster-badge">{{ rel['category'] }}</span>
+              </a>
+              <div class="event-body">
+                <h3 class="event-title"><a href="{{ url_for('event_details', event_id=rel['id']) }}" style="color: inherit;">{{ rel['title'] }}</a></h3>
+                <div class="event-meta">
+                  <span>{{ fmt_date(rel['event_date']) }} &middot; {{ rel['venue'] }}</span>
+                </div>
+                <div class="event-footer">
+                  <span class="xs text-muted">{{ rel['registered_count'] }}/{{ rel['capacity'] }} joined</span>
+                  <a href="{{ url_for('event_details', event_id=rel['id']) }}" class="btn btn-soft btn-sm">Details</a>
+                </div>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
